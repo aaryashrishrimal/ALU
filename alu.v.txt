@@ -1,0 +1,117 @@
+`timescale 1ns / 1ps
+
+// 4-bit ALU module
+module ALU #(
+    parameter BUS_WIDTH = 4
+)(
+    input  wire [BUS_WIDTH-1:0] A,
+    input  wire [BUS_WIDTH-1:0] B,
+    input  wire [4:0] opcode,
+    input  wire Cin,
+
+    output reg [BUS_WIDTH-1:0] Y,
+    output reg Carry_out,
+    output reg Borrow,
+    output reg Overflow,
+    output reg Zero,
+    output reg Invalid
+);
+
+    // Operation codes
+    localparam OP_ADD       = 5'd0;
+    localparam OP_ADD_CARRY = 5'd1;
+    localparam OP_SUB       = 5'd2;
+    localparam OP_INC       = 5'd3;
+    localparam OP_DEC       = 5'd4;
+    localparam OP_AND       = 5'd5;
+    localparam OP_NOT       = 5'd6;
+    localparam OP_ROL       = 5'd7;
+    localparam OP_ROR       = 5'd8;
+    localparam OP_OR        = 5'd9;
+    localparam OP_XOR       = 5'd10;
+    localparam OP_XNOR      = 5'd11;
+    localparam OP_NAND      = 5'd12;
+    localparam OP_NOR       = 5'd13;
+    localparam OP_EQ        = 5'd14;
+    localparam OP_LT        = 5'd15;
+    localparam OP_GT        = 5'd16;
+
+    reg [BUS_WIDTH:0] temp;
+
+    always @(*) begin
+        Y         = {BUS_WIDTH{1'b0}};
+        temp      = {(BUS_WIDTH+1){1'b0}};
+        Carry_out = 1'b0;
+        Borrow    = 1'b0;
+        Overflow  = 1'b0;
+        Zero      = 1'b0;
+        Invalid   = 1'b0;
+
+        case (opcode)
+
+            OP_ADD: begin
+                temp = {1'b0, A} + {1'b0, B};
+                Y = temp[BUS_WIDTH-1:0];
+                Carry_out = temp[BUS_WIDTH];
+                Overflow = (~(A[BUS_WIDTH-1] ^ B[BUS_WIDTH-1]))
+                         & (Y[BUS_WIDTH-1] ^ A[BUS_WIDTH-1]);
+            end
+
+            OP_ADD_CARRY: begin
+                temp = {1'b0, A} + {1'b0, B} + Cin;
+                Y = temp[BUS_WIDTH-1:0];
+                Carry_out = temp[BUS_WIDTH];
+                Overflow = (~(A[BUS_WIDTH-1] ^ B[BUS_WIDTH-1]))
+                         & (Y[BUS_WIDTH-1] ^ A[BUS_WIDTH-1]);
+            end
+
+            OP_SUB: begin
+                Y = A - B;
+                Borrow = (A < B);
+                Overflow = (A[BUS_WIDTH-1] ^ B[BUS_WIDTH-1])
+                         & (Y[BUS_WIDTH-1] ^ A[BUS_WIDTH-1]);
+            end
+
+            OP_INC: begin
+                temp = {1'b0, A} + 1'b1;
+                Y = temp[BUS_WIDTH-1:0];
+                Carry_out = temp[BUS_WIDTH];
+                Overflow = (A == 4'b0111);
+            end
+
+            OP_DEC: begin
+                Y = A - 1'b1;
+                Borrow = (A == 0);
+                Overflow = (A == 4'b1000);
+            end
+
+            OP_AND:  Y = A & B;
+            OP_NOT:  Y = ~A;
+            OP_OR:   Y = A | B;
+            OP_XOR:  Y = A ^ B;
+            OP_XNOR: Y = ~(A ^ B);
+            OP_NAND: Y = ~(A & B);
+            OP_NOR:  Y = ~(A | B);
+
+            OP_ROL: Y = {A[BUS_WIDTH-2:0], A[BUS_WIDTH-1]};
+            OP_ROR: Y = {A[0], A[BUS_WIDTH-1:1]};
+
+            OP_EQ: Y = (A == B) ? 4'b0001 : 4'b0000;
+            OP_LT: Y = (A < B)  ? 4'b0001 : 4'b0000;
+            OP_GT: Y = (A > B)  ? 4'b0001 : 4'b0000;
+
+            default: begin
+                Y = 0;
+                Invalid = 1'b1;
+            end
+        endcase
+
+        Zero = (Y == 0);
+    end
+
+endmodule
+
+
+
+
+
