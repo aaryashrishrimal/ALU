@@ -27,8 +27,8 @@ ALU/
 │   └── Implementation results
 └── README.md
 
-Tools and Technologies
-Verilog HDL
-Vivado Design Suite
-ModelSim
-Spartan-7 FPGA
+Tools and Technologies -
+/nVerilog HDL
+/nVivado Design Suite
+/nModelSim
+/nSpartan-7 FPGA
