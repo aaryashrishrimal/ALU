@@ -1,0 +1,81 @@
+// Testbench for checking all ALU operations
+module tb_ALU;
+
+    reg [3:0] A;
+    reg [3:0] B;
+    reg [4:0] opcode;
+    reg Cin;
+
+    wire [3:0] Y;
+    wire Carry_out;
+    wire Borrow;
+    wire Overflow;
+    wire Zero;
+    wire Invalid;
+
+    ALU #(
+        .BUS_WIDTH(4)
+    ) dut (
+        .A(A),
+        .B(B),
+        .opcode(opcode),
+        .Cin(Cin),
+        .Y(Y),
+        .Carry_out(Carry_out),
+        .Borrow(Borrow),
+        .Overflow(Overflow),
+        .Zero(Zero),
+        .Invalid(Invalid)
+    );
+
+    task test_operation;
+        input [4:0] op;
+        input [3:0] a;
+        input [3:0] b;
+        input ci;
+        begin
+            opcode = op;
+            A = a;
+            B = b;
+            Cin = ci;
+            #10;
+            $display(
+                "OP=%0d A=%h B=%h Cin=%b Y=%h Carry=%b Borrow=%b Overflow=%b Zero=%b Invalid=%b",
+                opcode, A, B, Cin, Y,
+                Carry_out, Borrow, Overflow, Zero, Invalid
+            );
+        end
+    endtask
+
+    initial begin
+        $dumpfile("alu_wave.vcd");
+        $dumpvars(0, tb_ALU);
+
+        $display("4-bit ALU test started");
+
+        test_operation(5'd0,  4'd9,  4'd7,  1'b0);
+        test_operation(5'd1,  4'd9,  4'd6,  1'b1);
+        test_operation(5'd2,  4'd5,  4'd3,  1'b0);
+        test_operation(5'd3,  4'd4,  4'd0,  1'b0);
+        test_operation(5'd4,  4'd0,  4'd0,  1'b0);
+        test_operation(5'd5,  4'hC,  4'hA,  1'b0);
+        test_operation(5'd6,  4'd5,  4'd0,  1'b0);
+        test_operation(5'd7,  4'd9,  4'd0,  1'b0);
+        test_operation(5'd8,  4'd9,  4'd0,  1'b0);
+        test_operation(5'd9,  4'hC,  4'hA,  1'b0);
+        test_operation(5'd10, 4'hC,  4'hA,  1'b0);
+        test_operation(5'd11, 4'hC,  4'hA,  1'b0);
+        test_operation(5'd12, 4'hC,  4'hA,  1'b0);
+        test_operation(5'd13, 4'hC,  4'hA,  1'b0);
+        test_operation(5'd14, 4'd5,  4'd5,  1'b0);
+        test_operation(5'd15, 4'd3,  4'd8,  1'b0);
+        test_operation(5'd16, 4'hA,  4'd4,  1'b0);
+
+        // Check the response to an unsupported opcode
+        test_operation(5'd20, 4'd1, 4'd1, 1'b0);
+
+        $display("4-bit ALU test completed");
+        $finish;
+    end
+
+endmodule
