@@ -1,0 +1,180 @@
+module ALU
+#(                                                // ‘#’ introduces the parameter list.
+    parameter BUS_WIDTH = 8  // ‘parameter’ means ‘constant’.
+)
+(
+    input  [BUS_WIDTH-1:0] a,  // 8 bit input 
+    input  [BUS_WIDTH-1:0] b,  // 8 bit input
+    input                  carry_in,
+    input  [4:0]           opcode,  // 5 bit operation selector
+
+    output reg [BUS_WIDTH-1:0] y,  // main ALU result
+    output reg                 carry_out,
+    output reg                 borrow,
+    output reg                 overflow,    // Indicates signed arithmetic overflow 
+    output                     zero,            // Indicates y is zero
+    output                     parity,          // If 1, indicates odd parity
+    output                     negative,     // MSB of y
+    output reg               invalid_op,  // Indicates invalid operation
+
+    output reg                equal,             // a=b
+    output reg                less_than,      // a<b
+    output reg                greater_than  // a>b
+);
+
+    // Opcode Definitions  -   ‘localparameter’ defines a constant that cannot be overridden when the module is instantiated
+    localparam OP_ADD       = 5'd0;
+    localparam OP_ADD_CARRY = 5'd1;
+    localparam OP_SUB       = 5'd2;
+    localparam OP_INC       = 5'd3;
+    localparam OP_DEC       = 5'd4;
+    localparam OP_AND       = 5'd5;
+    localparam OP_NOT       = 5'd6;
+    localparam OP_ROL       = 5'd7;          // rotate left
+    localparam OP_ROR       = 5'd8;         // rotate right
+    localparam OP_OR        = 5'd9;
+    localparam OP_XOR       = 5'd10;
+    localparam OP_XNOR      = 5'd11;
+    localparam OP_NAND      = 5'd12;
+    localparam OP_NOR       = 5'd13;
+    localparam OP_EQ        = 5'd14;         // equal to 
+    localparam OP_LT        = 5'd15;          // less than
+    localparam OP_GT        = 5'd16;         // greater than
+
+    always @(*) begin
+
+        // Default values
+        y          = {BUS_WIDTH{1'b0}};
+        carry_out  = 1'b0;
+        borrow     = 1'b0;
+        overflow   = 1'b0;
+        invalid_op = 1'b0;
+
+        equal      = 1'b0;
+        less_than  = 1'b0;
+        greater_than = 1'b0;
+
+        case (opcode)
+
+            // Addition
+            OP_ADD: begin
+                {carry_out, y} = a + b;
+                overflow = (a[BUS_WIDTH-1] == b[BUS_WIDTH-1]) &&
+                           (y[BUS_WIDTH-1] != a[BUS_WIDTH-1]);
+            end
+
+            // Addition with Carry
+            OP_ADD_CARRY: begin
+                {carry_out, y} = a + b + carry_in;           // concatenation -  9 bit wide
+                overflow = (a[BUS_WIDTH-1] == b[BUS_WIDTH-1]) &&
+                           (y[BUS_WIDTH-1] != a[BUS_WIDTH-1]);        // Signed overflow occurs when two operands with the same sign produce a result with the opposite sign
+            end
+
+            // Subtraction
+            OP_SUB: begin
+                y = a - b;
+                borrow = (a < b);
+                overflow = (a[BUS_WIDTH-1] != b[BUS_WIDTH-1]) &&
+                           (y[BUS_WIDTH-1] != a[BUS_WIDTH-1]);    // For subtraction, overflow occurs when:  The operands have different signs and the result has a different sign from the first operand, a
+
+            end
+
+            // Increment
+            OP_INC: begin
+                {carry_out, y} = a + 1'b1;
+                overflow = (~a[BUS_WIDTH-1]) & y[BUS_WIDTH-1];  // The overflow expression detects the transition from a nonnegative signed value to a negative signed value 
+            end
+
+            // Decrement
+            OP_DEC: begin
+                y = a - 1'b1;
+                borrow = (a == 0);
+                overflow = a[BUS_WIDTH-1] & (~y[BUS_WIDTH-1]);  // The overflow expression detects when a negative signed value decrements to a nonnegative signed value
+            end
+
+            // AND
+            OP_AND: begin
+                y = a & b;
+            end
+
+            // OR
+            OP_OR: begin
+                y = a | b;
+            end
+
+            // XOR
+            OP_XOR: begin
+                y = a ^ b;
+            end
+
+            // XNOR
+            OP_XNOR: begin
+                y = a ~^ b;
+            end
+
+            // NAND
+            OP_NAND: begin
+                y = ~(a & b);
+            end
+
+            // NOR
+            OP_NOR: begin
+                y = ~(a | b);
+            end
+
+            // NOT
+            OP_NOT: begin
+                y = ~a;
+            end
+
+            // Rotate Left
+            OP_ROL: begin
+                if (BUS_WIDTH > 1)
+                    y = (a << 1) | (a >> (BUS_WIDTH - 1));  // a << 1 shifts the bits one position to the left. a >> (BUS_WIDTH - 1) moves the original MSB into the LEAST significant position.
+| combines both parts.
+
+                else
+                    y = a;  // If the bus width is equal to 1
+            end
+
+            // Rotate Right
+            OP_ROR: begin
+                if (BUS_WIDTH > 1)
+                    y = (a >> 1) | (a << (BUS_WIDTH - 1));   // // a >> 1 shifts the bits one position to the right. a << (BUS_WIDTH - 1) moves the original LSB into the MOST significant position.
+| combines both parts.
+
+                else
+                    y = a;
+            end
+
+            // Equal comparison
+            OP_EQ: begin
+                equal = (a == b);
+            end
+
+            // Unsigned less-than comparison
+            OP_LT: begin
+                less_than = (a < b);
+            end
+
+            // Unsigned greater-than comparison
+            OP_GT: begin
+                greater_than = (a > b);
+            end
+
+            // Invalid Opcode
+            default: begin
+                y = {BUS_WIDTH{1'b0}};
+                invalid_op = 1'b1;
+            End 
+
+        endcase
+
+    end
+
+    // Status Flags
+    assign zero     = (y == {BUS_WIDTH{1'b0}});
+    assign parity   = ^y;
+    assign negative = y[BUS_WIDTH-1];
+
+endmodule
