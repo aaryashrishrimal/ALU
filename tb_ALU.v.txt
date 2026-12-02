@@ -1,0 +1,139 @@
+`timescale 1ns/1ps
+
+module tb_ALU;
+
+    parameter BUS_WIDTH = 8;
+
+    reg  [BUS_WIDTH-1:0] a;
+    reg  [BUS_WIDTH-1:0] b;
+    reg                  carry_in;
+    reg  [4:0]           opcode;
+
+    wire [BUS_WIDTH-1:0] y;
+    wire                 carry_out;
+    wire                 borrow;
+    wire                 overflow;
+    wire                 zero;
+    wire                 parity;
+    wire                 negative;
+    wire                 invalid_op;
+
+    wire                 equal;
+    wire                 less_than;
+    wire                 greater_than;
+
+    // Instantiate DUT
+    ALU #(.BUS_WIDTH(BUS_WIDTH)) DUT (
+        .a(a),
+        .b(b),
+        .carry_in(carry_in),
+        .opcode(opcode),
+        .y(y),
+        .carry_out(carry_out),
+        .borrow(borrow),
+        .overflow(overflow),
+        .zero(zero),
+        .parity(parity),
+        .negative(negative),
+        .invalid_op(invalid_op),
+        .equal(equal),
+        .less_than(less_than),
+        .greater_than(greater_than)
+    );
+
+    initial begin
+
+        $display("Time\tOp\tA\tB\tY\tCout\tBorrow\tOv\tZ\tP\tN\tInv\tEq\tLT\tGT");
+
+        $monitor("%0t\t%d\t%d\t%d\t%d\t%b\t%b\t%b\t%b\t%b\t%b\t%b\t%b\t%b\t%b",
+                 $time, opcode, a, b, y,
+                 carry_out, borrow, overflow,
+                 zero, parity, negative, invalid_op,
+                 equal, less_than, greater_than);
+
+        // ADD
+        a = 25; b = 15; carry_in = 0; opcode = 5'd0;
+        #10;
+
+        // ADD WITH CARRY
+        a = 100; b = 50; carry_in = 1; opcode = 5'd1;
+        #10;
+
+        // SUB
+        a = 50; b = 20; carry_in = 0; opcode = 5'd2;
+        #10;
+
+        // INC - Normal
+        a = 8'd10; b = 0; opcode = 5'd3;
+        #10;
+
+        // INC - Overflow (127 + 1)
+        a = 8'h7F; opcode = 5'd3;
+        #10;
+
+        // DEC - Normal
+        a = 8'd10; opcode = 5'd4;
+        #10;
+
+        // DEC - Overflow (-128 - 1)
+        a = 8'h80; opcode = 5'd4;
+        #10;
+
+        // AND
+        a = 8'hAA; b = 8'h55; opcode = 5'd5;
+        #10;
+
+        // NOT
+        a = 8'h0F; b = 0; opcode = 5'd6;
+        #10;
+
+        // ROL
+        a = 8'b10010110; opcode = 5'd7;
+        #10;
+
+        // ROR
+        a = 8'b10010110; opcode = 5'd8;
+        #10;
+
+        // OR
+        a = 8'hAA; b = 8'h55; opcode = 5'd9;
+        #10;
+
+        // XOR
+        a = 8'hF0; b = 8'h0F; opcode = 5'd10;
+        #10;
+
+        // XNOR
+        a = 8'hF0; b = 8'h0F; opcode = 5'd11;
+        #10;
+
+        // NAND
+        a = 8'hAA; b = 8'h55; opcode = 5'd12;
+        #10;
+
+        // NOR
+        a = 8'hAA; b = 8'h55; opcode = 5'd13;
+        #10;
+
+        // EQUAL (a == b)
+        a = 25; b = 25; opcode = 5'd14;
+        #10;
+
+        // LESS THAN (a < b)
+        a = 10; b = 20; opcode = 5'd15;
+        #10;
+
+        // GREATER THAN (a > b)
+        a = 30; b = 20; opcode = 5'd16;
+        #10;
+
+        // INVALID OPCODE
+        opcode = 5'd31;
+        #10;
+
+        $display("Simulation Complete");
+        $stop;
+
+    end
+
+endmodule
